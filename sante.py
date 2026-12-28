@@ -57,9 +57,9 @@ def _extraire_incidents(donnees):
 def generer_rapport(seuil=SEUIL_SANTE):
     token = jeton()
     liste_equip = equipements(token)
-    sante_res = _extraire_sante_reseau(lire(CHEMIN_SANTE_RESEAU, token, "network-health.json"))
-    sante_cli = _extraire_sante_clients(lire(CHEMIN_SANTE_CLIENTS, token, "client-health.json"))
-    incidents = _extraire_incidents(lire(CHEMIN_INCIDENTS, token, "issues.json"))
+    sante_res = _extraire_sante_reseau(lire(CHEMIN_SANTE_RESEAU, token, "dnac_network_health.json"))
+    sante_cli = _extraire_sante_clients(lire(CHEMIN_SANTE_CLIENTS, token, "dnac_client_health.json"))
+    incidents = _extraire_incidents(lire(CHEMIN_INCIDENTS, token, "dnac_issues.json"))
 
     injoignables = [
         e.get("hostname", "?")
@@ -124,4 +124,3 @@ def main():
 
 if __name__ == "__main__":
     executer(main)
-    
