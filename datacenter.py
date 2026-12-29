@@ -32,7 +32,7 @@ def connexion():
 def lister_tenants(s):
     """Retourne la liste des noms de tenants présents sur l'APIC."""
     if PLAN_B:
-        data = planb("aci-tenants.json")
+        data = planb("aci_tenants.json")
     else:
         url = f"{param('APIC_URL').rstrip('/')}/api/class/fvTenant.json"
         r = s.get(url, verify=VERIFIER_TLS, timeout=DELAI)
@@ -168,6 +168,16 @@ def lister(s):
     print(f"{len(tenants)} tenants sur l'APIC : {apercu}")
 
 
+def existe(s):
+    """Indique si le tenant de l'étudiant est présent sur l'APIC."""
+    if PLAN_B:
+        return False
+    url = f"{param('APIC_URL').rstrip('/')}/api/mo/uni/tn-{nom_tenant()}.json"
+    r = s.get(url, verify=VERIFIER_TLS, timeout=DELAI)
+    r.raise_for_status()
+    return bool(r.json().get("imdata"))
+
+
 def deployer(s):
     """Déploie le tenant complet en un seul POST sur /api/mo/uni.json."""
     tn = nom_tenant()
@@ -176,9 +186,11 @@ def deployer(s):
         return 200
 
     url = f"{param('APIC_URL').rstrip('/')}/api/mo/uni.json"
+    deja_la = existe(s)
     r = s.post(url, json=modele_tenant(), verify=VERIFIER_TLS, timeout=DELAI)
     r.raise_for_status()
-    print(f"{tn} : déployé (HTTP {r.status_code})")
+    statut = "déjà là" if deja_la else "créé"
+    print(f"{tn} : {statut} (HTTP {r.status_code})")
     return r.status_code
 
 
@@ -186,7 +198,7 @@ def verifier(s):
     """Relit le tenant et affiche chaque objet trouvé (VRF, BD, EPG, Contrat)."""
     tn = nom_tenant()
     if PLAN_B:
-        data = planb("aci-tenant.json")
+        data = planb("aci_tenant_contenu.json")
     else:
         url = (
             f"{param('APIC_URL').rstrip('/')}/api/mo/uni/tn-{tn}.json"
@@ -197,6 +209,9 @@ def verifier(s):
         data = r.json()
 
     imdata = data.get("imdata", [])
+    if not imdata:
+        print(f"{tn} : absent")
+        return []
     labels = {
         "fvCtx": "VRF",
         "fvBD": "Bridge domain",
@@ -221,6 +236,9 @@ def supprimer(s):
         return
 
     url = f"{param('APIC_URL').rstrip('/')}/api/mo/uni/tn-{tn}.json"
+    if not existe(s):
+        print(f"{tn} : déjà absent")
+        return
     r = s.delete(url, verify=VERIFIER_TLS, timeout=DELAI)
     r.raise_for_status()
     print(f"{tn} : supprimé (HTTP {r.status_code})")

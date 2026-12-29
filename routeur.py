@@ -48,11 +48,11 @@ def _get(chemin, fichier_planb=None):
 
 def lire():
     """Affiche le nom du routeur et le tableau de ses interfaces (RESTCONF GET)."""
-    data_host = _get("Cisco-IOS-XE-native:native/hostname", "iosxe-hostname.json")
+    data_host = _get("Cisco-IOS-XE-native:native/hostname", "restconf_hostname.json")
     hostname = data_host.get("Cisco-IOS-XE-native:hostname", "?")
     print(f"Routeur : {hostname}\n")
 
-    data_if = _get("ietf-interfaces:interfaces", "iosxe-interfaces.json")
+    data_if = _get("ietf-interfaces:interfaces", "restconf_interfaces.json")
     interfaces = data_if.get("ietf-interfaces:interfaces", {}).get("interface", [])
 
     modele = "{:<22} {:<30} {:<8} {}"
@@ -108,7 +108,7 @@ def creer():
         timeout=DELAI,
     )
     r.raise_for_status()
-    statut = "créée" if r.status_code == 201 else "mise à jour"
+    statut = "créée" if r.status_code == 201 else "déjà là"
     print(f"{nom} : {statut} (HTTP {r.status_code})")
     return r.status_code
 
@@ -153,7 +153,7 @@ def netconf():
     """Lit la configuration de la Loopback via NETCONF (SSH port 830)."""
     nom = nom_loopback()
     if PLAN_B:
-        print(f"[PLAN B] Lecture NETCONF simulée pour {nom}")
+        print(planb("netconf_loopback.xml"))
         return
 
     filtre = f"""
